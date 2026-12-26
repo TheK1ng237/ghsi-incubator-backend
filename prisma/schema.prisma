@@ -1,0 +1,668 @@
+// Prisma Schema for GSHI Incubator Backend
+// Green Startups Hive Incubator - Foumbot, Cameroon
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  MENTOR
+  STARTUP_FOUNDER
+  INVESTOR
+  PARTNER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+}
+
+enum StartupStage {
+  IDEATION
+  VALIDATION
+  MVP
+  GROWTH
+  SCALE
+}
+
+enum StartupStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  GRADUATED
+  ACTIVE
+  INACTIVE
+}
+
+enum ProgramType {
+  INCUBATION
+  ACCELERATION
+  PRE_INCUBATION
+  MENTORSHIP
+  TRAINING
+}
+
+enum ProgramStatus {
+  DRAFT
+  OPEN_FOR_APPLICATIONS
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  INTERVIEW_SCHEDULED
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+  WITHDRAWN
+}
+
+enum MentorshipStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum EventType {
+  WORKSHOP
+  NETWORKING
+  PITCH_DAY
+  DEMO_DAY
+  TRAINING_SESSION
+  MENTORING_SESSION
+  CONFERENCE
+  HACKATHON
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum NewsType {
+  ANNOUNCEMENT
+  SUCCESS_STORY
+  EVENT_RECAP
+  PARTNER_NEWS
+  INDUSTRY_INSIGHT
+}
+
+enum ResourceType {
+  DOCUMENT
+  TEMPLATE
+  GUIDE
+  VIDEO
+  TOOL
+  CASE_STUDY
+}
+
+enum ContactStatus {
+  NEW
+  READ
+  IN_PROGRESS
+  RESOLVED
+  SPAM
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatar        String?
+  role          UserRole  @default(STARTUP_FOUNDER)
+  status        UserStatus @default(PENDING_VERIFICATION)
+  emailVerified Boolean   @default(false)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  startup       Startup?
+  mentorProfile MentorProfile?
+  newsArticles  News[]
+  applications  Application[]
+  mentorships   Mentorship[] @relation("MenteeMentorships")
+  mentorshipsAsMentor Mentorship[] @relation("MentorMentorships")
+  eventRegistrations EventRegistration[]
+  resources     Resource[]
+  notifications Notification[]
+  refreshTokens RefreshToken[]
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+model Startup {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  tagline         String?
+  description     String        @db.Text
+  problem         String        @db.Text
+  solution        String        @db.Text
+  targetMarket    String        @db.Text
+  businessModel   String        @db.Text
+  traction        String        @db.Text
+  stage           StartupStage  @default(IDEATION)
+  status          StartupStatus @default(DRAFT)
+  foundedAt       DateTime?
+  website         String?
+  linkedinUrl     String?
+  twitterUrl      String?
+  facebookUrl     String?
+  logo            String?
+  coverImage      String?
+  location        String        @default("Foumbot, Cameroon")
+  employeeCount   Int           @default(1)
+  revenue         Float?
+  fundingRaised   Float         @default(0)
+  lookingForFunding Boolean     @default(false)
+  fundingAmount   Float?
+  equityOffered   Float?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  founderId       String        @unique
+  founder         User          @relation(fields: [founderId], references: [id], onDelete: Cascade)
+  sectorId        String
+  sector          Sector        @relation(fields: [sectorId], references: [id])
+  applications    Application[]
+  teamMembers     TeamMember[]
+  documents       Document[]
+  metrics         Metric[]
+  pitches         Pitch[]
+
+  @@index([founderId])
+  @@index([sectorId])
+  @@index([status])
+  @@index([stage])
+  @@map("startups")
+}
+
+model Sector {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String   @db.Text
+  icon        String?
+  color       String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  startups    Startup[]
+
+  @@map("sectors")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String
+  phone     String?
+  role      String
+  bio       String   @db.Text
+  linkedin  String?
+  avatar    String?
+  isFounder Boolean  @default(false)
+  startupId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId])
+  @@map("team_members")
+}
+
+model Document {
+  id          String       @id @default(cuid())
+  name        String
+  type        ResourceType
+  url         String
+  size        Int
+  mimeType    String
+  description String?
+  startupId   String
+  uploadedBy  String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId])
+  @@map("documents")
+}
+
+model Metric {
+  id          String   @id @default(cuid())
+  name        String
+  value       Float
+  unit        String
+  period      String   // e.g., "2024-01", "2024-Q1", "2024"
+  notes       String?
+  startupId   String
+  recordedBy  String
+  recordedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId])
+  @@index([recordedAt])
+  @@map("metrics")
+}
+
+model Pitch {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @db.Text
+  videoUrl    String?
+  slidesUrl   String?
+  deckUrl     String?
+  eventId     String?
+  startupId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId])
+  @@map("pitches")
+}
+
+model Program {
+  id              String         @id @default(cuid())
+  name            String
+  slug            String         @unique
+  type            ProgramType
+  status          ProgramStatus  @default(DRAFT)
+  description     String         @db.Text
+  objectives      String         @db.Text
+  curriculum      String         @db.Text
+  benefits        String         @db.Text
+  requirements    String         @db.Text
+  durationWeeks   Int
+  maxParticipants Int
+  startDate       DateTime?
+  endDate         DateTime?
+  applicationOpen DateTime?
+  applicationClose DateTime?
+  location        String         @default("Foumbot, Cameroon")
+  isHybrid        Boolean        @default(false)
+  onlinePlatform  String?
+  coverImage      String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relations
+  applications    Application[]
+  cohorts         Cohort[]
+  mentors         ProgramMentor[]
+  events          Event[]
+
+  @@index([status])
+  @@index([type])
+  @@map("programs")
+}
+
+model Cohort {
+  id          String   @id @default(cuid())
+  name        String
+  number      Int
+  startDate   DateTime
+  endDate     DateTime
+  status      ProgramStatus @default(IN_PROGRESS)
+  programId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@unique([programId, number])
+  @@index([programId])
+  @@map("cohorts")
+}
+
+model Application {
+  id            String            @id @default(cuid())
+  status        ApplicationStatus @default(DRAFT)
+  answers       Json              // Structured answers to application questions
+  pitchDeckUrl  String?
+  videoUrl      String?
+  motivation    String            @db.Text
+  whyThisProgram String           @db.Text
+  submittedAt   DateTime?
+  reviewedAt    DateTime?
+  reviewedBy    String?
+  reviewNotes   String?
+  score         Float?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  // Relations
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startupId     String
+  startup       Startup           @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  programId     String
+  program       Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  cohortId      String?
+  cohort        Cohort?           @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, programId])
+  @@index([userId])
+  @@index([programId])
+  @@index([status])
+  @@index([cohortId])
+  @@map("applications")
+}
+
+model MentorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  title           String
+  company         String?
+  expertise       String[]
+  industries      String[]
+  bio             String   @db.Text
+  linkedinUrl     String?
+  twitterUrl      String?
+  websiteUrl      String?
+  yearsExperience Int
+  hourlyRate      Float?
+  currency        String   @default("XAF")
+  availability    String   @db.Text
+  languages       String[] @default(["fr", "en"])
+  isActive        Boolean  @default(true)
+  rating          Float    @default(0)
+  totalSessions   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentorships     Mentorship[] @relation("MentorProfileMentorships")
+  programMentors  ProgramMentor[]
+
+  @@index([userId])
+  @@index([isActive])
+  @@map("mentor_profiles")
+}
+
+model Mentorship {
+  id              String            @id @default(cuid())
+  status          MentorshipStatus  @default(PENDING)
+  title           String
+  description     String            @db.Text
+  goals           String            @db.Text
+  frequency       String            // e.g., "weekly", "biweekly", "monthly"
+  durationWeeks   Int
+  startDate       DateTime?
+  endDate         DateTime?
+  meetingNotes    String            @db.Text
+  menteeId        String
+  mentee          User              @relation("MenteeMentorships", fields: [menteeId], references: [id], onDelete: Cascade)
+  mentorId        String
+  mentor          User              @relation("MentorMentorships", fields: [mentorId], references: [id], onDelete: Cascade)
+  mentorProfileId String
+  mentorProfile   MentorProfile     @relation("MentorProfileMentorships", fields: [mentorProfileId], references: [id], onDelete: Cascade)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([menteeId])
+  @@index([mentorId])
+  @@index([status])
+  @@map("mentorships")
+}
+
+model ProgramMentor {
+  id          String   @id @default(cuid())
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  mentorId    String
+  mentor      MentorProfile @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  role        String   // e.g., "lead_mentor", "subject_expert", "guest_speaker"
+  hoursPerWeek Int?
+  createdAt   DateTime @default(now())
+
+  @@unique([programId, mentorId])
+  @@index([programId])
+  @@index([mentorId])
+  @@map("program_mentors")
+}
+
+model Event {
+  id              String       @id @default(cuid())
+  title           String
+  slug            String       @unique
+  type            EventType
+  status          EventStatus  @default(DRAFT)
+  description     String       @db.Text
+  shortDescription String      @db.Text
+  startDate       DateTime
+  endDate         DateTime
+  timezone        String       @default("Africa/Douala")
+  location        String?
+  isOnline        Boolean      @default(false)
+  meetingUrl      String?
+  maxAttendees    Int?
+  coverImage      String?
+  requiresRegistration Boolean @default(true)
+  registrationDeadline DateTime?
+  programId       String?
+  program         Program?     @relation(fields: [programId], references: [id], onDelete: SetNull)
+  createdBy       String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  registrations   EventRegistration[]
+  speakers        EventSpeaker[]
+
+  @@index([status])
+  @@index([type])
+  @@index([startDate])
+  @@index([programId])
+  @@map("events")
+}
+
+model EventSpeaker {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  title     String
+  company   String?
+  bio       String   @db.Text
+  avatar    String?
+  linkedin  String?
+  sortOrder Int      @default(0)
+
+  @@index([eventId])
+  @@map("event_speakers")
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("confirmed") // confirmed, cancelled, waitlisted, attended
+  registeredAt DateTime @default(now())
+  attendedAt DateTime?
+  feedback  String?
+  rating    Int?
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+  @@map("event_registrations")
+}
+
+model News {
+  id          String     @id @default(cuid())
+  title       String
+  slug        String     @unique
+  type        NewsType
+  excerpt     String
+  content     String     @db.Text
+  coverImage  String?
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  isPublished Boolean    @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([isPublished])
+  @@index([type])
+  @@index([publishedAt])
+  @@map("news")
+}
+
+model Resource {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  type        ResourceType
+  description String       @db.Text
+  url         String
+  fileSize    Int?
+  mimeType    String?
+  tags        String[]
+  isPublic    Boolean      @default(true)
+  downloadCount Int        @default(0)
+  authorId    String
+  author      User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([type])
+  @@index([isPublic])
+  @@index([authorId])
+  @@map("resources")
+}
+
+model Contact {
+  id        String         @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String
+  phone     String?
+  subject   String
+  message   String         @db.Text
+  status    ContactStatus  @default(NEW)
+  assignedTo String?
+  notes     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([email])
+  @@index([status])
+  @@map("contacts")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  type      String   @default("string") // string, number, boolean, json
+  category  String
+  description String?
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@map("settings")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  oldData   Json?
+  newData   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity])
+  @@index([entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
