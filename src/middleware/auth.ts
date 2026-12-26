@@ -4,7 +4,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { config } from '@/config';
 import { prisma } from '@/config/prisma';
 import { ApiError } from '@/middleware/errorHandler';
@@ -176,13 +176,13 @@ export const generateTokens = (user: { id: string; email: string; role: string }
   const accessToken = jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     config.jwtSecret,
-    { expiresIn: config.jwtExpiresIn }
+    { expiresIn: config.jwtExpiresIn as SignOptions['expiresIn'] }
   );
 
   const refreshToken = jwt.sign(
     { id: user.id, type: 'refresh' },
     config.jwtRefreshSecret,
-    { expiresIn: config.jwtRefreshExpiresIn }
+    { expiresIn: config.jwtRefreshExpiresIn as SignOptions['expiresIn'] }
   );
 
   return { accessToken, refreshToken };

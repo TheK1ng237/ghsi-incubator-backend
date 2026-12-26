@@ -4,7 +4,6 @@
  */
 
 import 'dotenv/config';
-import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -84,9 +83,6 @@ app.get('/health', (req, res) => {
     environment: config.nodeEnv,
   });
 });
-
-// Static uploaded files
-app.use('/uploads', express.static(path.resolve(process.cwd(), config.uploadDir)));
 
 // API routes
 app.use(config.apiPrefix, routes);

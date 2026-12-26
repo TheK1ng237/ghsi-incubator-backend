@@ -251,7 +251,7 @@ export class MentorshipController extends BaseController {
         userId: mentorProfile.userId,
         type: 'MENTORSHIP_REQUEST',
         title: 'Nouvelle demande de mentorat',
-        message: `${req.user!.firstName} ${req.user!.lastName} souhaite être mentoré par vous`,
+        message: `${mentorship.mentee.firstName} ${mentorship.mentee.lastName} souhaite être mentoré par vous`,
         data: { mentorshipId: mentorship.id },
       },
     });

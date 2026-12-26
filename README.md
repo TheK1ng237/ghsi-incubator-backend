@@ -219,10 +219,13 @@ SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
 EMAIL_FROM="GSHI Incubator <noreply@gshi.cm>"
 
-# File Upload
-UPLOAD_DIR=./uploads
+# Supabase Storage
 MAX_FILE_SIZE=10485760
 ALLOWED_MIME_TYPES=image/jpeg,image/png,image/webp,application/pdf,video/mp4
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SECRET_KEY=your-supabase-secret-key
+SUPABASE_STORAGE_BUCKET=gshi-uploads
+SUPABASE_KEEP_ALIVE_INTERVAL_MS=86400000
 
 # CORS
 CORS_ORIGIN=http://localhost:3000
@@ -238,6 +241,21 @@ SWAGGER_PATH=/api/docs
 # Logging
 LOG_LEVEL=info
 ```
+
+### Configuration Supabase
+
+1. Créer un bucket **public** nommé `gshi-uploads` dans Supabase Storage.
+2. Ajouter `SUPABASE_URL` et `SUPABASE_SECRET_KEY` dans `.env`.
+3. Ne jamais exposer la clé secrète au frontend.
+4. Pour éviter la mise en pause d'un projet Free Plan, lancer périodiquement :
+
+```bash
+pnpm supabase:keepalive
+```
+
+Le script exécute `SELECT 1` toutes les 24 heures par défaut. La fréquence peut être modifiée avec `SUPABASE_KEEP_ALIVE_INTERVAL_MS`. Pour une production containerisée, lancer `node dist/jobs/keepSupabaseAlive.js` dans un processus séparé.
+
+La documentation officielle Supabase indique qu'un projet Free Plan peut être mis en pause après 7 jours de faible activité. Un ping PostgreSQL périodique maintient l'activité, mais le passage au plan Pro est la seule garantie contre la mise en pause.
 
 ### Génération secrets JWT
 
@@ -738,13 +756,13 @@ backend/
 ├── src/
 │   ├── config/            # Configuration
 │   ├── controllers/       # Contrôleurs MVC
+│   ├── jobs/              # Tâches périodiques
 │   ├── middleware/        # Middlewares Express
 │   ├── routes/            # Routes API
 │   ├── types/             # Types TypeScript
 │   ├── utils/             # Utilitaires
 │   └── index.ts           # Entry point
 ├── tests/                 # Tests (à créer)
-├── uploads/               # Fichiers uploadés (gitignored)
 ├── dist/                  # Build output (gitignored)
 ├── node_modules/          # Dépendances (gitignored)
 ├── .env                   # Variables locales (gitignored)

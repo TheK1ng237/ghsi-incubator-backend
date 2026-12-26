@@ -67,9 +67,6 @@ COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nodejs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nodejs:nodejs /app/prisma ./prisma
 
-# Create uploads directory
-RUN mkdir -p uploads && chown -R nodejs:nodejs uploads
-
 # Switch to non-root user
 USER nodejs
 
@@ -104,9 +101,6 @@ COPY . .
 
 # Generate Prisma Client
 RUN pnpm prisma generate
-
-# Create uploads directory
-RUN mkdir -p uploads
 
 # Expose port
 EXPOSE 3001

@@ -7,7 +7,12 @@ import { Request, Response, NextFunction } from 'express';
 import { AnyZodObject, ZodError } from 'zod';
 import { ApiError } from '@/middleware/errorHandler';
 
-export const validate = (schema: AnyZodObject) => {
+export const validate = (...schemas: [AnyZodObject, ...AnyZodObject[]]) => {
+  const schema = schemas.slice(1).reduce(
+    (combined, nextSchema) => combined.merge(nextSchema),
+    schemas[0],
+  );
+
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       await schema.parseAsync({

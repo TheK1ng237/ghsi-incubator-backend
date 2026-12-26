@@ -26,9 +26,12 @@ interface Config {
   smtpUser: string;
   smtpPass: string;
   emailFrom: string;
-  uploadDir: string;
   maxFileSize: number;
   allowedMimeTypes: string[];
+  supabaseUrl?: string;
+  supabaseSecretKey?: string;
+  supabaseStorageBucket: string;
+  supabaseKeepAliveIntervalMs: number;
   corsOrigin: string;
   rateLimitWindowMs: number;
   rateLimitMaxRequests: number;
@@ -43,7 +46,13 @@ function getEnv(key: string, defaultValue?: string): string {
     if (defaultValue !== undefined) return defaultValue;
     throw new Error(`Missing required environment variable: ${key}`);
   }
+
   return value;
+}
+
+function getOptionalEnv(key: string): string | undefined {
+  const value = process.env[key]?.trim();
+  return value ? value : undefined;
 }
 
 function getEnvNumber(key: string, defaultValue?: number): number {
@@ -94,9 +103,14 @@ export const config: Config = {
   emailFrom: getEnv('EMAIL_FROM', 'GSHI Incubator <noreply@gshi.cm>'),
 
   // File Upload
-  uploadDir: getEnv('UPLOAD_DIR', './uploads'),
   maxFileSize: getEnvNumber('MAX_FILE_SIZE', 10485760),
   allowedMimeTypes: getEnv('ALLOWED_MIME_TYPES', 'image/jpeg,image/png,image/webp,application/pdf,video/mp4').split(','),
+
+  // Supabase
+  supabaseUrl: getOptionalEnv('SUPABASE_URL'),
+  supabaseSecretKey: getOptionalEnv('SUPABASE_SECRET_KEY') ?? getOptionalEnv('SUPABASE_SERVICE_ROLE_KEY'),
+  supabaseStorageBucket: getEnv('SUPABASE_STORAGE_BUCKET', 'gshi-uploads'),
+  supabaseKeepAliveIntervalMs: getEnvNumber('SUPABASE_KEEP_ALIVE_INTERVAL_MS', 86400000),
 
   // CORS
   corsOrigin: getEnv('CORS_ORIGIN', 'http://localhost:3000'),
@@ -120,6 +134,9 @@ if (config.nodeEnv === 'production') {
   }
   if (config.jwtRefreshSecret.length < 32) {
     throw new Error('JWT_REFRESH_SECRET must be at least 32 characters in production');
+  }
+  if (!config.supabaseUrl || !config.supabaseSecretKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required in production');
   }
 }
 
