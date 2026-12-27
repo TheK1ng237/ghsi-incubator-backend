@@ -4,8 +4,8 @@
   "buildCommand": "pnpm run build",
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/api"
+      "source": "/api/:path*",
+      "destination": "/api/:path*"
     }
   ]
 }
