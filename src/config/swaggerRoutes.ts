@@ -49,6 +49,13 @@ const routes: RouteDocumentation[] = [
   { method: 'put', path: '/sectors/:id', tag: 'Sectors', summary: 'Modifier un secteur', auth: true, roles: 'ADMIN', body: 'sectorUpdate' },
   { method: 'delete', path: '/sectors/:id', tag: 'Sectors', summary: 'Supprimer un secteur', auth: true, roles: 'ADMIN' },
 
+  { method: 'get', path: '/partners/active', tag: 'Partners', summary: 'Lister les partenaires actifs' },
+  { method: 'get', path: '/partners', tag: 'Partners', summary: 'Lister les partenaires', auth: true, roles: 'ADMIN', pagination: true, paginatedResponse: true },
+  { method: 'get', path: '/partners/:id', tag: 'Partners', summary: 'Obtenir un partenaire', auth: true, roles: 'ADMIN' },
+  { method: 'post', path: '/partners', tag: 'Partners', summary: 'Créer un partenaire', auth: true, roles: 'ADMIN', body: 'partnerCreate' },
+  { method: 'put', path: '/partners/:id', tag: 'Partners', summary: 'Modifier un partenaire', auth: true, roles: 'ADMIN', body: 'partnerUpdate' },
+  { method: 'delete', path: '/partners/:id', tag: 'Partners', summary: 'Supprimer un partenaire', auth: true, roles: 'ADMIN' },
+
   { method: 'get', path: '/programs/open', tag: 'Programs', summary: 'Lister les programmes ouverts aux candidatures' },
   { method: 'get', path: '/programs', tag: 'Programs', summary: 'Lister les programmes', auth: true, pagination: true, paginatedResponse: true },
   { method: 'get', path: '/programs/:id', tag: 'Programs', summary: 'Obtenir un programme', auth: true },
@@ -194,6 +201,7 @@ const responseSchemasByTag: Record<string, string> = {
   Users: 'User',
   Startups: 'Startup',
   Sectors: 'Sector',
+  Partners: 'Partner',
   Programs: 'Program',
   Applications: 'Application',
   Events: 'Event',

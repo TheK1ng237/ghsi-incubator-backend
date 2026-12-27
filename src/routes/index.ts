@@ -18,6 +18,7 @@ import contactRoutes from './contacts';
 import dashboardRoutes from './dashboard';
 import uploadRoutes from './uploads';
 import auditLogRoutes from './auditLogs';
+import partnerRoutes from './partners';
 
 const router = Router();
 
@@ -47,5 +48,6 @@ router.use('/contacts', contactRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/audit-logs', auditLogRoutes);
+router.use('/partners', partnerRoutes);
 
 export default router;

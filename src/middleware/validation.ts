@@ -222,6 +222,31 @@ export const schemas = {
     }),
   }),
 
+  // Partner
+  partnerCreate: z.object({
+    body: z.object({
+      name: z.string().min(2).max(100),
+      slug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/, 'Le slug doit contenir seulement des lettres minuscules, chiffres et tirets'),
+      logoUrl: z.string().url(),
+      websiteUrl: z.string().url().optional().or(z.literal('')),
+      description: z.string().max(500).optional(),
+      isActive: z.boolean().optional(),
+      sortOrder: z.coerce.number().int().nonnegative().optional(),
+    }),
+  }),
+
+  partnerUpdate: z.object({
+    body: z.object({
+      name: z.string().min(2).max(100).optional(),
+      slug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/).optional(),
+      logoUrl: z.string().url().optional(),
+      websiteUrl: z.string().url().optional().or(z.literal('')),
+      description: z.string().max(500).optional(),
+      isActive: z.boolean().optional(),
+      sortOrder: z.coerce.number().int().nonnegative().optional(),
+    }),
+  }),
+
   // Program
   programCreate: z.object({
     body: z.object({

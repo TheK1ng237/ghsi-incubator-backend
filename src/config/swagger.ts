@@ -364,6 +364,22 @@ Utilisez les paramètres de requête pour filtrer :
             updatedAt: { type: 'string', format: 'date-time' },
           },
         },
+        // Partner schemas
+        Partner: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'cuid' },
+            name: { type: 'string' },
+            slug: { type: 'string' },
+            logoUrl: { type: 'string', format: 'uri' },
+            websiteUrl: { type: 'string', format: 'uri', nullable: true },
+            description: { type: 'string', nullable: true },
+            isActive: { type: 'boolean' },
+            sortOrder: { type: 'integer' },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
+          },
+        },
         // Program schemas
         Program: {
           type: 'object',
@@ -519,6 +535,7 @@ Utilisez les paramètres de requête pour filtrer :
       { name: 'Users', description: 'Gestion des utilisateurs' },
       { name: 'Startups', description: 'Gestion des startups' },
       { name: 'Sectors', description: 'Secteurs d\'activité' },
+      { name: 'Partners', description: 'Partenaires de GSHI' },
       { name: 'Programs', description: 'Programmes d\'incubation/accélération' },
       { name: 'Applications', description: 'Candidatures aux programmes' },
       { name: 'Mentorship', description: 'Mentorat et accompagnement' },
