@@ -211,13 +211,14 @@ JWT_EXPIRES_IN=15m
 JWT_REFRESH_SECRET=your-super-secret-refresh-key-min-32-chars
 JWT_REFRESH_EXPIRES_IN=7d
 
-# Email (Nodemailer)
-SMTP_HOST=smtp.gmail.com
+# Email (Nodemailer + Resend SMTP)
+SMTP_HOST=smtp.resend.com
 SMTP_PORT=587
 SMTP_SECURE=false
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-app-password
-EMAIL_FROM="GSHI Incubator <noreply@gshi.cm>"
+SMTP_USER=resend
+SMTP_PASS=re_your_resend_api_key
+EMAIL_FROM="GSHI Incubator <onboarding@resend.dev>"
+CONTACT_NOTIFICATION_EMAIL=your-resend-account-email@example.com
 
 # Supabase Storage
 MAX_FILE_SIZE=10485760
@@ -241,6 +242,40 @@ SWAGGER_PATH=/api/docs
 # Logging
 LOG_LEVEL=info
 ```
+
+### Configuration Resend SMTP
+
+1. Créez un compte gratuit sur [Resend](https://resend.com).
+2. Créez une clé API dans Resend.
+3. Configurez les variables :
+
+```env
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=resend
+SMTP_PASS=re_votre_cle_api
+EMAIL_FROM="GSHI Incubator <onboarding@resend.dev>"
+CONTACT_NOTIFICATION_EMAIL=adresse_email_du_compte_resend
+```
+
+Pendant les tests, Resend utilise le domaine `resend.dev` et ne peut envoyer qu’à l’adresse e-mail du propriétaire du compte Resend. `CONTACT_NOTIFICATION_EMAIL` doit donc être cette adresse.
+
+Après l’achat ou la configuration du domaine `gshi.cm` :
+
+1. Ajoutez le domaine dans Resend.
+2. Configurez les enregistrements DNS DKIM/SPF/DMARC fournis par Resend.
+3. Attendez la vérification du domaine.
+4. Remplacez les variables :
+
+```env
+EMAIL_FROM="GSHI Incubator <noreply@gshi.cm>"
+CONTACT_NOTIFICATION_EMAIL=contact@gshi.cm
+```
+
+Le formulaire public crée d’abord le message dans la table `contacts`, puis envoie une notification SMTP à `CONTACT_NOTIFICATION_EMAIL`. Si l’envoi échoue, l’API retourne une erreur explicite afin que l’incident soit visible.
+
+Dans Vercel, ajoutez les mêmes variables dans **Settings → Environment Variables** pour Production, Preview et Development. Après une modification, redeployez le projet.
 
 ### Configuration Supabase
 

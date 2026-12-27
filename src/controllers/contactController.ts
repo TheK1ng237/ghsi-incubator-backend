@@ -9,6 +9,7 @@ import { asyncHandler, ApiError } from '@/middleware/errorHandler';
 import { AuthenticatedRequest } from '@/middleware/auth';
 import { BaseController } from '@/controllers/baseController';
 import { schemas } from '@/middleware/validation';
+import { emailService } from '@/services/emailService';
 
 export class ContactController extends BaseController {
   /**
@@ -22,7 +23,12 @@ export class ContactController extends BaseController {
       data,
     });
 
-    // TODO: Send notification email to admin
+    try {
+      await emailService.sendContactNotification(contact);
+    } catch (error) {
+      console.error('Failed to send contact notification email:', error);
+      throw ApiError.internal('Message enregistré, mais la notification email a échoué');
+    }
 
     await this.createAuditLog({
       userId: req.user?.id,

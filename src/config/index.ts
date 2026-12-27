@@ -26,6 +26,7 @@ interface Config {
   smtpUser: string;
   smtpPass: string;
   emailFrom: string;
+  contactNotificationEmail?: string;
   maxFileSize: number;
   allowedMimeTypes: string[];
   supabaseUrl?: string;
@@ -95,12 +96,13 @@ export const config: Config = {
   jwtRefreshExpiresIn: getEnv('JWT_REFRESH_EXPIRES_IN', '7d'),
 
   // Email
-  smtpHost: getEnv('SMTP_HOST', 'smtp.gmail.com'),
+  smtpHost: getEnv('SMTP_HOST', 'smtp.resend.com'),
   smtpPort: getEnvNumber('SMTP_PORT', 587),
   smtpSecure: getEnvBoolean('SMTP_SECURE', false),
   smtpUser: getEnv('SMTP_USER'),
   smtpPass: getEnv('SMTP_PASS'),
   emailFrom: getEnv('EMAIL_FROM', 'GSHI Incubator <noreply@gshi.cm>'),
+  contactNotificationEmail: getOptionalEnv('CONTACT_NOTIFICATION_EMAIL'),
 
   // File Upload
   maxFileSize: getEnvNumber('MAX_FILE_SIZE', 10485760),
@@ -134,6 +136,9 @@ if (config.nodeEnv === 'production') {
   }
   if (config.jwtRefreshSecret.length < 32) {
     throw new Error('JWT_REFRESH_SECRET must be at least 32 characters in production');
+  }
+  if (!config.contactNotificationEmail) {
+    throw new Error('CONTACT_NOTIFICATION_EMAIL is required in production');
   }
   if (!config.supabaseUrl || !config.supabaseSecretKey) {
     throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required in production');
