@@ -73,6 +73,17 @@ if (config.nodeEnv !== 'test') {
   app.use(requestLogger);
 }
 
+// API root
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    message: 'GSHI Incubator API is running',
+    health: '/health',
+    apiPrefix: config.apiPrefix,
+    documentation: config.swaggerEnabled ? config.swaggerPath : null,
+  });
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({
