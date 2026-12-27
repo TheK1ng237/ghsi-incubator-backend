@@ -119,9 +119,9 @@ app.use(notFoundHandler);
 // Global error handler
 app.use(errorHandler);
 
-// Start server
-const server = app.listen(config.port, () => {
-  console.log(`
+if (!process.env.VERCEL) {
+  const server = app.listen(config.port, () => {
+    console.log(`
 ╔══════════════════════════════════════════════════════════════╗
 ║  🚀 GSHI Incubator Backend Server Started                    ║
 ╠══════════════════════════════════════════════════════════════╣
@@ -131,25 +131,23 @@ const server = app.listen(config.port, () => {
 ║  Swagger Docs: ${config.swaggerEnabled ? 'Enabled' : 'Disabled'.padEnd(35)}     
 ╚══════════════════════════════════════════════════════════════╝
   `);
-});
-
-// Graceful shutdown
-const shutdown = async (signal: string) => {
-  console.log(`\n${signal} received. Starting graceful shutdown...`);
-  server.close(async () => {
-    console.log('HTTP server closed.');
-    // Close database connections here if needed
-    process.exit(0);
   });
 
-  // Force close after 30 seconds
-  setTimeout(() => {
-    console.error('Could not close connections in time, forcefully shutting down');
-    process.exit(1);
-  }, 30000);
-};
+  const shutdown = async (signal: string) => {
+    console.log(`\n${signal} received. Starting graceful shutdown...`);
+    server.close(async () => {
+      console.log('HTTP server closed.');
+      process.exit(0);
+    });
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+    setTimeout(() => {
+      console.error('Could not close connections in time, forcefully shutting down');
+      process.exit(1);
+    }, 30000);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 export default app;
