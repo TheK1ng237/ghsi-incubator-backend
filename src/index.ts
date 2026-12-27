@@ -114,10 +114,10 @@ const server = app.listen(config.port, () => {
 ╔══════════════════════════════════════════════════════════════╗
 ║  🚀 GSHI Incubator Backend Server Started                    ║
 ╠══════════════════════════════════════════════════════════════╣
-║  Environment: ${config.nodeEnv.padEnd(43)} ║
-║  Port: ${config.port.toString().padEnd(43)} ║
-║  API Prefix: ${config.apiPrefix.padEnd(37)} ║
-║  Swagger Docs: ${config.swaggerEnabled ? 'Enabled' : 'Disabled'.padEnd(35)} ║
+║  Environment: ${config.nodeEnv.padEnd(43)}                   ║
+║  Port: ${config.port.toString().padEnd(43)}                  ║
+║  API Prefix: ${config.apiPrefix.padEnd(37)}                  ║
+║  Swagger Docs: ${config.swaggerEnabled ? 'Enabled' : 'Disabled'.padEnd(35)}     
 ╚══════════════════════════════════════════════════════════════╝
   `);
 });
