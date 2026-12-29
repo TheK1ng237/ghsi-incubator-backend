@@ -109,14 +109,6 @@ export class ApplicationController extends BaseController {
       throw ApiError.badRequest('Les candidatures ne sont pas ouvertes pour ce programme');
     }
 
-    const now = new Date();
-    if (program.applicationOpen && program.applicationOpen > now) {
-      throw ApiError.badRequest('Les candidatures ne sont pas encore ouvertes');
-    }
-    if (program.applicationClose && program.applicationClose < now) {
-      throw ApiError.badRequest('Les candidatures sont fermées pour ce programme');
-    }
-
     // Verify startup belongs to user
     const startup = await this.prisma.startup.findUnique({
       where: { id: data.startupId },
@@ -194,15 +186,22 @@ export class ApplicationController extends BaseController {
       throw ApiError.forbidden('Accès refusé');
     }
 
-    // Owners can only update draft applications
-    if (isOwner && !isAdmin && application.status !== 'DRAFT') {
-      throw ApiError.badRequest('Vous ne pouvez modifier que les brouillons');
+    // Owners may withdraw an active application, but cannot alter review fields.
+    if (isOwner && !isAdmin) {
+      if (data.status && data.status !== 'WITHDRAWN') {
+        throw ApiError.badRequest('Vous ne pouvez modifier que le statut de retrait');
+      }
+      if (!['SUBMITTED', 'UNDER_REVIEW', 'INTERVIEW_SCHEDULED', 'WAITLISTED'].includes(application.status)) {
+        throw ApiError.badRequest('Cette candidature ne peut plus être retirée');
+      }
     }
 
     // Admins can update status and review fields
     const allowedFields = isAdmin
       ? ['status', 'reviewNotes', 'score', 'cohortId', 'reviewedBy', 'reviewedAt']
-      : ['answers', 'pitchDeckUrl', 'videoUrl', 'motivation', 'whyThisProgram'];
+      : data.status === 'WITHDRAWN'
+        ? ['status']
+        : ['answers', 'pitchDeckUrl', 'videoUrl', 'motivation', 'whyThisProgram'];
 
     const updateData: Record<string, any> = {};
     for (const field of allowedFields) {

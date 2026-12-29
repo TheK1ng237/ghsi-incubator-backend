@@ -332,6 +332,7 @@ export const schemas = {
       goals: z.string().min(50),
       frequency: z.string().min(1),
       durationWeeks: z.coerce.number().int().positive(),
+      meetingNotes: z.string().optional(),
     }),
   }),
 

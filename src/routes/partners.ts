@@ -14,8 +14,8 @@ router.get('/active', asyncHandler(partnerController.getActive));
 
 router.use(authenticate);
 
-router.get('/', validate(schemas.pagination), asyncHandler(partnerController.list));
-router.get('/:id', validate(schemas.idParam), asyncHandler(partnerController.getById));
+router.get('/', authorize('ADMIN'), validate(schemas.pagination), asyncHandler(partnerController.list));
+router.get('/:id', authorize('ADMIN'), validate(schemas.idParam), asyncHandler(partnerController.getById));
 router.post('/', authorize('ADMIN'), validate(schemas.partnerCreate), asyncHandler(partnerController.create));
 router.put('/:id', authorize('ADMIN'), validate(schemas.idParam, schemas.partnerUpdate), asyncHandler(partnerController.update));
 router.delete('/:id', authorize('ADMIN'), validate(schemas.idParam), asyncHandler(partnerController.delete));

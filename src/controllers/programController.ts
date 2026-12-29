@@ -20,7 +20,11 @@ export class ProgramController extends BaseController {
     const { status, type, search } = req.query;
 
     const where: Record<string, any> = {};
-    if (status) where.status = status;
+    if (!['ADMIN', 'MANAGER'].includes(req.user!.role)) {
+      where.status = 'OPEN_FOR_APPLICATIONS';
+    } else if (status) {
+      where.status = status;
+    }
     if (type) where.type = type;
     if (search) {
       where.OR = [
@@ -41,14 +45,9 @@ export class ProgramController extends BaseController {
    * Get programs open for applications (public)
    */
   getOpen = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const now = new Date();
     const programs = await this.prisma.program.findMany({
       where: {
         status: 'OPEN_FOR_APPLICATIONS',
-        OR: [
-          { applicationClose: null },
-          { applicationClose: { gte: now } },
-        ],
       },
       orderBy: { applicationClose: 'asc' },
       include: {
@@ -202,9 +201,17 @@ export class ProgramController extends BaseController {
       throw ApiError.notFound('Programme non trouvé');
     }
 
+    const now = new Date();
     const updated = await this.prisma.program.update({
       where: { id },
-      data: { status: 'OPEN_FOR_APPLICATIONS' },
+      data: {
+        status: 'OPEN_FOR_APPLICATIONS',
+        applicationOpen: now,
+        applicationClose:
+          program.applicationClose && program.applicationClose >= now
+            ? program.applicationClose
+            : null,
+      },
     });
 
     await this.createAuditLog({

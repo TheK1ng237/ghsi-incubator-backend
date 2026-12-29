@@ -66,6 +66,32 @@ export class EmailService {
       html,
     });
   }
+
+  async sendPasswordResetEmail(email: string, resetUrl: string): Promise<void> {
+    const text = [
+      'Réinitialisation du mot de passe GSHI',
+      '',
+      'Cliquez sur le lien suivant pour choisir un nouveau mot de passe :',
+      resetUrl,
+      '',
+      'Ce lien expire dans 30 minutes.',
+      'Si vous n’avez pas demandé cette modification, ignorez cet e-mail.',
+    ].join('\n');
+
+    await this.transporter.sendMail({
+      from: config.emailFrom,
+      to: email,
+      subject: '[GSHI] Réinitialisation de votre mot de passe',
+      text,
+      html: `
+        <h2>Réinitialisation de votre mot de passe</h2>
+        <p>Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.</p>
+        <p><a href="${resetUrl}" style="display:inline-block;padding:12px 18px;background:#174b35;color:#fff;text-decoration:none;border-radius:6px">Réinitialiser mon mot de passe</a></p>
+        <p>Ce lien expire dans 30 minutes.</p>
+        <p>Si vous n’avez pas demandé cette modification, ignorez cet e-mail.</p>
+      `,
+    });
+  }
 }
 
 export const emailService = new EmailService();

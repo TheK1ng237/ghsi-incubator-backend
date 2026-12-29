@@ -16,8 +16,8 @@ router.get('/active', asyncHandler(sectorController.getActive));
 // Protected routes
 router.use(authenticate);
 
-router.get('/', validate(schemas.pagination), asyncHandler(sectorController.list));
-router.get('/:id', validate(schemas.idParam), asyncHandler(sectorController.getById));
+router.get('/', authorize('ADMIN'), validate(schemas.pagination), asyncHandler(sectorController.list));
+router.get('/:id', authorize('ADMIN'), validate(schemas.idParam), asyncHandler(sectorController.getById));
 
 // Admin only
 router.post('/', authorize('ADMIN'), validate(schemas.sectorCreate), asyncHandler(sectorController.create));

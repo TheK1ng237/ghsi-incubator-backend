@@ -208,6 +208,10 @@ export class MentorshipController extends BaseController {
   create = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = req.body;
 
+    if (!['ADMIN', 'MANAGER', 'STARTUP_FOUNDER', 'INVESTOR', 'PARTNER'].includes(req.user!.role)) {
+      throw ApiError.forbidden('Seuls les porteurs de projet, partenaires, investisseurs et administrateurs peuvent demander un mentorat');
+    }
+
     // Verify mentor profile exists and is active
     const mentorProfile = await this.prisma.mentorProfile.findUnique({
       where: { id: data.mentorProfileId },
@@ -237,6 +241,7 @@ export class MentorshipController extends BaseController {
         menteeId: req.user!.id,
         mentorId: mentorProfile.userId,
         status: 'PENDING',
+        meetingNotes: '',
       },
       include: {
         mentee: { select: { id: true, firstName: true, lastName: true, email: true } },

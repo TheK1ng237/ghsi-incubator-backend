@@ -111,7 +111,7 @@ export class NewsController extends BaseController {
       throw ApiError.notFound('Article non trouvé');
     }
 
-    if (!news.isPublished && !['ADMIN', 'MANAGER'].includes(req.user!.role)) {
+    if (!news.isPublished) {
       throw ApiError.notFound('Article non trouvé');
     }
 

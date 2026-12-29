@@ -24,20 +24,22 @@ export class StartupController extends BaseController {
     if (stage) where.stage = stage;
     if (sectorId) where.sectorId = sectorId;
     if (founderId) where.founderId = founderId;
-    if (search) {
-      where.OR = [
+    const searchConditions = search ? [
         { name: { contains: search as string, mode: 'insensitive' } },
         { tagline: { contains: search as string, mode: 'insensitive' } },
         { description: { contains: search as string, mode: 'insensitive' } },
-      ];
-    }
+      ] : [];
+    if (searchConditions.length > 0) where.OR = searchConditions;
 
-    // Non-admin users can only see their own startups or public ones
-    if (!['ADMIN', 'MANAGER', 'INVESTOR'].includes(req.user!.role)) {
-      where.OR = [
-        { founderId: req.user!.id },
-        { status: { in: ['ACCEPTED', 'ACTIVE', 'GRADUATED'] } },
-      ];
+    const role = req.user!.role;
+    if (role === 'STARTUP_FOUNDER') {
+      where.founderId = req.user!.id;
+    } else if (role === 'MENTOR' || role === 'PARTNER') {
+      where.status = { in: ['ACCEPTED', 'ACTIVE', 'GRADUATED'] };
+    } else if (role === 'INVESTOR') {
+      where.status = { in: ['ACCEPTED', 'ACTIVE', 'GRADUATED'] };
+    } else if (role !== 'ADMIN' && role !== 'MANAGER') {
+      throw ApiError.forbidden('Accès refusé');
     }
 
     const result = await this.paginate(this.prisma.startup, pagination, where, {
@@ -76,11 +78,19 @@ export class StartupController extends BaseController {
       throw ApiError.notFound('Startup non trouvée');
     }
 
-    // Check access
-    if (!['ADMIN', 'MANAGER', 'INVESTOR'].includes(req.user!.role)) {
-      if (startup.founderId !== req.user!.id && !['ACCEPTED', 'ACTIVE', 'GRADUATED'].includes(startup.status)) {
-        throw ApiError.forbidden('Accès refusé à cette startup');
+    const role = req.user!.role;
+    if (role === 'ADMIN' || role === 'MANAGER') {
+      // Full access for backoffice administrators.
+    } else if (role === 'STARTUP_FOUNDER') {
+      if (startup.founderId !== req.user!.id) {
+        throw ApiError.forbidden('Accès refusé : cette startup appartient à un autre fondateur');
       }
+    } else if (['INVESTOR', 'MENTOR', 'PARTNER'].includes(role)) {
+      if (!['ACCEPTED', 'ACTIVE', 'GRADUATED'].includes(startup.status)) {
+        throw ApiError.forbidden('Cette startup n\'est pas accessible');
+      }
+    } else {
+      throw ApiError.forbidden('Accès refusé');
     }
 
     this.success(res, startup);
@@ -109,11 +119,19 @@ export class StartupController extends BaseController {
       throw ApiError.notFound('Startup non trouvée');
     }
 
-    // Check access
-    if (!['ADMIN', 'MANAGER', 'INVESTOR'].includes(req.user!.role)) {
-      if (startup.founderId !== req.user!.id && !['ACCEPTED', 'ACTIVE', 'GRADUATED'].includes(startup.status)) {
-        throw ApiError.forbidden('Accès refusé à cette startup');
+    const role = req.user!.role;
+    if (role === 'ADMIN' || role === 'MANAGER') {
+      // Full access for backoffice administrators.
+    } else if (role === 'STARTUP_FOUNDER') {
+      if (startup.founderId !== req.user!.id) {
+        throw ApiError.forbidden('Accès refusé : cette startup appartient à un autre fondateur');
       }
+    } else if (['INVESTOR', 'MENTOR', 'PARTNER'].includes(role)) {
+      if (!['ACCEPTED', 'ACTIVE', 'GRADUATED'].includes(startup.status)) {
+        throw ApiError.forbidden('Cette startup n\'est pas accessible');
+      }
+    } else {
+      throw ApiError.forbidden('Accès refusé');
     }
 
     this.success(res, startup);
@@ -125,6 +143,10 @@ export class StartupController extends BaseController {
    */
   create = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = req.body;
+
+    if (!['ADMIN', 'STARTUP_FOUNDER'].includes(req.user!.role)) {
+      throw ApiError.forbidden('Seuls les fondateurs et les administrateurs peuvent créer une startup');
+    }
 
     // Check if user already has a startup
     const existing = await this.prisma.startup.findUnique({
@@ -306,8 +328,13 @@ export class StartupController extends BaseController {
    */
   stats = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const where: Record<string, any> = {};
-    if (!['ADMIN', 'MANAGER', 'INVESTOR'].includes(req.user!.role)) {
+    const role = req.user!.role;
+    if (role === 'STARTUP_FOUNDER') {
       where.founderId = req.user!.id;
+    } else if (['INVESTOR', 'MENTOR', 'PARTNER'].includes(role)) {
+      where.status = { in: ['ACCEPTED', 'ACTIVE', 'GRADUATED'] };
+    } else if (role !== 'ADMIN' && role !== 'MANAGER') {
+      throw ApiError.forbidden('Accès refusé');
     }
 
     const [total, byStatus, byStage, bySector, recent] = await Promise.all([

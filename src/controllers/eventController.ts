@@ -20,7 +20,12 @@ export class EventController extends BaseController {
     const { status, type, programId, upcoming } = req.query;
 
     const where: Record<string, any> = {};
-    if (status) where.status = status;
+    if (!['ADMIN', 'MANAGER'].includes(req.user!.role)) {
+      where.status = 'REGISTRATION_OPEN';
+      where.startDate = { gte: new Date() };
+    } else if (status) {
+      where.status = status;
+    }
     if (type) where.type = type;
     if (programId) where.programId = programId;
     if (upcoming === 'true') {
@@ -43,10 +48,12 @@ export class EventController extends BaseController {
    */
   getUpcoming = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { limit = '10' } = req.query;
+    const now = new Date();
 
     const events = await this.prisma.event.findMany({
       where: {
-        status: { in: ['PUBLISHED', 'REGISTRATION_OPEN', 'IN_PROGRESS'] },
+        startDate: { gte: now },
+        status: 'REGISTRATION_OPEN',
       },
       orderBy: { startDate: 'asc' },
       take: parseInt(limit as string),
@@ -99,10 +106,10 @@ export class EventController extends BaseController {
       include: {
         program: { select: { id: true, name: true, type: true } },
         speakers: { orderBy: { sortOrder: 'asc' } },
-        registrations: {
-          where: { userId: req.user!.id },
+        registrations: req.user?.id ? {
+          where: { userId: req.user.id },
           select: { id: true, status: true, registeredAt: true },
-        },
+        } : false,
         _count: { select: { registrations: true } },
       },
     });

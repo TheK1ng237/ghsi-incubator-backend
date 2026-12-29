@@ -94,9 +94,22 @@ export class UserController extends BaseController {
       throw ApiError.notFound('Utilisateur non trouvé');
     }
 
+    if (req.user!.role === 'MANAGER') {
+      if (data.role !== undefined) {
+        throw ApiError.forbidden('Un gestionnaire ne peut pas modifier les rôles');
+      }
+      if (user.role === 'ADMIN') {
+        throw ApiError.forbidden('Un gestionnaire ne peut pas modifier un compte administrateur');
+      }
+    }
+
     // Prevent self-demotion
     if (req.user!.id === id && data.role && data.role !== user.role) {
       throw ApiError.forbidden('Vous ne pouvez pas modifier votre propre rôle');
+    }
+
+    if (data.status === 'ACTIVE') {
+      data.emailVerified = true;
     }
 
     const updated = await this.prisma.user.update({

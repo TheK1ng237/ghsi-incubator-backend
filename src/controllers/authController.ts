@@ -5,6 +5,7 @@
 
 import { Response } from 'express';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { prisma } from '@/config/prisma';
 import { config } from '@/config';
 import { asyncHandler, ApiError } from '@/middleware/errorHandler';
@@ -12,6 +13,7 @@ import { generateTokens, verifyRefreshToken } from '@/middleware/auth';
 import { AuthenticatedRequest } from '@/middleware/auth';
 import { BaseController } from '@/controllers/baseController';
 import { schemas } from '@/middleware/validation';
+import { emailService } from '@/services/emailService';
 
 export class AuthController extends BaseController {
   /**
@@ -280,9 +282,18 @@ export class AuthController extends BaseController {
       return this.success(res, null, 'Si cet email existe, un lien de réinitialisation a été envoyé');
     }
 
-    // TODO: Generate reset token, send email
-    // For now, just log
-    console.log(`Password reset requested for: ${email}`);
+    const resetToken = jwt.sign(
+      { id: user.id, email: user.email, purpose: 'PASSWORD_RESET' },
+      config.jwtSecret,
+      { expiresIn: '30m' },
+    );
+    const resetUrl = `${config.frontendUrl}/fr/reset-password?token=${encodeURIComponent(resetToken)}`;
+
+    try {
+      await emailService.sendPasswordResetEmail(user.email, resetUrl);
+    } catch (error) {
+      console.error('Password reset email failed:', error);
+    }
 
     await this.createAuditLog({
       userId: user.id,
@@ -302,10 +313,42 @@ export class AuthController extends BaseController {
    */
   resetPassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { token, password } = req.body;
+    let decoded: { id: string; email: string; purpose?: string };
+    try {
+      decoded = jwt.verify(token, config.jwtSecret) as typeof decoded;
+    } catch {
+      throw ApiError.badRequest('Lien de réinitialisation invalide ou expiré');
+    }
 
-    // TODO: Verify reset token from database/email
-    // For now, placeholder
-    throw ApiError.badRequest('Fonctionnalité à implémenter: vérification du token de réinitialisation');
+    if (decoded.purpose !== 'PASSWORD_RESET') {
+      throw ApiError.badRequest('Lien de réinitialisation invalide');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: decoded.id } });
+    if (!user || user.email !== decoded.email) {
+      throw ApiError.badRequest('Lien de réinitialisation invalide');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    });
+    await this.prisma.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    await this.createAuditLog({
+      userId: user.id,
+      action: 'PASSWORD_RESET',
+      entity: 'User',
+      entityId: user.id,
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+
+    this.success(res, null, 'Mot de passe réinitialisé avec succès');
   });
 
   /**
