@@ -43,11 +43,9 @@ export class EventController extends BaseController {
    */
   getUpcoming = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { limit = '10' } = req.query;
-    const now = new Date();
 
     const events = await this.prisma.event.findMany({
       where: {
-        startDate: { gte: now },
         status: { in: ['PUBLISHED', 'REGISTRATION_OPEN', 'IN_PROGRESS'] },
       },
       orderBy: { startDate: 'asc' },

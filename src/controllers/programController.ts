@@ -45,8 +45,10 @@ export class ProgramController extends BaseController {
     const programs = await this.prisma.program.findMany({
       where: {
         status: 'OPEN_FOR_APPLICATIONS',
-        applicationOpen: { lte: now },
-        applicationClose: { gte: now },
+        OR: [
+          { applicationClose: null },
+          { applicationClose: { gte: now } },
+        ],
       },
       orderBy: { applicationClose: 'asc' },
       include: {
